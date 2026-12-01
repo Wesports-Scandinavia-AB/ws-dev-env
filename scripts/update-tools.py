@@ -16,6 +16,7 @@ NOT_INSTALLED = 0x8A150014
 
 def packages(layers):
     result = {}
+    script_layers = {}
     for layer in layers:
         manifest = layer / 'packages.json'
         if not manifest.is_file():
@@ -24,7 +25,13 @@ def packages(layers):
             if item['name'] in result and result[item['name']] != item:
                 raise ValueError(f'Conflicting tool declarations: {item["name"]}')
             result[item['name']] = item
-    return list(result.values())
+            script_layers[item['name']] = layer
+    items = list(result.values())
+    for item in items:
+        if item.get('windows_script'):
+            # Resolve relative to the declaring layer, including personal layers.
+            item['windows_script'] = str((script_layers[item['name']] / item['windows_script']).resolve())
+    return items
 
 
 def layers(home):
@@ -62,6 +69,12 @@ def update(items, system, apply=False, runner=execute):
         if apply:
             runner(['brew', 'update'])
     for item in items:
+        if system == 'Windows' and item.get('windows_script'):
+            command = ['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass',
+                       '-File', item['windows_script']]
+            print(subprocess.list2cmdline(command))
+            if apply:
+                runner(command)
         if system == 'Windows' and item.get('winget'):
             flags = ['--id', item['winget'], '--exact', '--accept-source-agreements',
                      '--accept-package-agreements', '--disable-interactivity']

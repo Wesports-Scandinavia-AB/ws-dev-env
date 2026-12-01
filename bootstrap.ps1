@@ -82,6 +82,14 @@ function Install-Packages($layer) {
     }
     Refresh-Path
     foreach ($pkg in $manifest.packages) {
+        if (-not $pkg.windows_script) { continue }
+        if (Has $pkg.name) { Write-Host "   exists: $($pkg.name)"; continue }
+        Act "install $($pkg.name) with its official installer" {
+            & (Join-Path $layer $pkg.windows_script)
+        }
+    }
+    Refresh-Path
+    foreach ($pkg in $manifest.packages) {
         if (-not $pkg.npm) { continue }
         if (Has $pkg.name) { Write-Host "   exists: $($pkg.name)"; continue }
         Act "npm install -g $($pkg.npm)" {

@@ -10,6 +10,7 @@
     { "name": "codex", "npm": "@openai/codex", "skill_dir": ".agents/skills" },
     { "name": "claude-desktop", "winget": "Anthropic.Claude", "brew": "claude", "cask": true },
     { "name": "herdr", "winget": "Herdr.Herdr.Preview", "brew": "herdr" },
+    { "name": "herdr-app", "windows_script": "scripts/install-herdr-app.ps1", "brew": "herdr-app", "cask": true },
     { "name": "ghostty", "brew": "ghostty", "cask": true }
   ]
 }

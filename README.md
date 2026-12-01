@@ -5,6 +5,9 @@
 
 ### Added
 
+- Include Herdr desktop alongside terminal-based Herdr on Windows and Mac.
+  Windows bootstrap and tool updates use the official installer; Mac uses the
+  Homebrew cask (Apple Silicon). Existing workspaces and mods are not migrated.
 - Add `wesports-pr-review` for guided PR review in Claude and Codex: select projects,
   review oldest first, choose comments or fixes plus merge, and see fresh progress
   after every PR. Each PR uses an isolated worktree and independent review, shared
@@ -135,7 +138,14 @@ the README matches it. These checks report failures; enforcing them before
 merge also requires branch protection. Run the consistency check locally with
 `python scripts/update-readme.py --check`.
 
-Native packages with no `brew` or `winget` id are skipped on that platform
+Herdr desktop (`herdr-app`) is installed alongside terminal-based Herdr. Windows
+uses the official Herdr installer through `scripts/install-herdr-app.ps1`; Mac
+uses `brew install --cask herdr-app` (Apple Silicon). Start it from the Start menu
+or Applications, or run `herdr-app`. Existing sessions and mods are not migrated.
+The tool updater also updates this app; the app has its own update checks.
+
+Native packages with no `brew`, `winget` or `windows_script` entry are skipped
+on that platform
 (`windows-terminal` is Windows only). Packages with an `npm` field are
 installed globally on both platforms after the native packages; `name` is
 the executable checked to avoid reinstalling an existing tool. There's no
@@ -305,7 +315,8 @@ If a personal skill conflicts, preserve it and resolve the conflict explicitly.
 Do not overwrite it or claim synchronization succeeded after an error.
 
 The updater handles only packages declared by the shared/personal environment layers,
-not every program on the computer. Native tools follow their winget/Homebrew channels,
+not every program on the computer. Native tools follow their winget/Homebrew channels
+or a declared official Windows installer (Herdr desktop),
 Codex follows the declared npm package, and wsg uses its own updater. Python 3.12 and
 pnpm 9 remain compatibility channels; latest within a channel is not the newest major.
 The helper does not update project dependencies or pull every project repository.

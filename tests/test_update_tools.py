@@ -1,6 +1,8 @@
 import contextlib
 import importlib.util
 import io
+import json
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -15,7 +17,9 @@ class UpdateToolsTests(unittest.TestCase):
         self.items = [{'name': 'git', 'winget': 'Git.Git', 'brew': 'git'},
                       {'name': 'codex', 'npm': '@openai/codex'},
                       {'name': 'terminal', 'winget': 'Microsoft.WindowsTerminal'},
-                      {'name': 'ghostty', 'brew': 'ghostty', 'cask': True}]
+                      {'name': 'ghostty', 'brew': 'ghostty', 'cask': True},
+                      {'name': 'herdr-app', 'windows_script': 'C:/kit with spaces/install.ps1',
+                       'brew': 'herdr-app', 'cask': True}]
 
     def invoke(self, system, apply=False, runner=None):
         with contextlib.redirect_stdout(io.StringIO()), patch.object(updater.shutil, 'which', return_value='found'):
@@ -37,6 +41,8 @@ class UpdateToolsTests(unittest.TestCase):
         self.assertIn(['npm.cmd', 'install', '--global', 'pnpm@9'], calls)
         self.assertFalse(any('--all' in call for call in calls))
         self.assertFalse(any('ghostty' in call for call in calls))
+        self.assertIn(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass',
+                       '-File', 'C:/kit with spaces/install.ps1'], calls)
 
     def test_windows_missing_package_is_installed_after_exact_upgrade_miss(self):
         calls = []
@@ -54,6 +60,8 @@ class UpdateToolsTests(unittest.TestCase):
         self.invoke('Darwin', True, run)
         self.assertIn(['brew', 'upgrade', '--formula', 'git'], calls)
         self.assertIn(['brew', 'upgrade', '--cask', 'ghostty'], calls)
+        self.assertIn(['brew', 'upgrade', '--cask', 'herdr-app'], calls)
+        self.assertFalse(any(call[0] == 'powershell.exe' for call in calls))
         self.assertFalse(any('Microsoft.WindowsTerminal' in call for call in calls))
         self.assertIn(['npm', 'install', '--global', '@openai/codex'], calls)
 
@@ -64,6 +72,25 @@ class UpdateToolsTests(unittest.TestCase):
             raise RuntimeError('Package manager failed')
         with self.assertRaises(RuntimeError):
             self.invoke('Windows', True, run)
+        self.assertEqual(len(calls), 1)
+
+    def test_installer_path_uses_its_declaring_layer(self):
+        with tempfile.TemporaryDirectory() as directory:
+            layer = Path(directory)
+            (layer / 'packages.json').write_text(json.dumps({'packages': [
+                {'name': 'herdr-app', 'windows_script': 'scripts/install.ps1'}
+            ]}), encoding='utf-8')
+            items = updater.packages([layer])
+            self.assertEqual(items[0]['windows_script'], str((layer / 'scripts/install.ps1').resolve()))
+
+    def test_installer_failure_stops_later_updates(self):
+        self.items = [self.items[-1], self.items[0]]
+        calls = []
+        def fail(command, allowed=()):
+            calls.append(command)
+            raise RuntimeError('Installer failed')
+        with self.assertRaises(RuntimeError):
+            self.invoke('Windows', True, fail)
         self.assertEqual(len(calls), 1)
 
 

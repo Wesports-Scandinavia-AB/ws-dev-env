@@ -8,6 +8,9 @@ it does not imply that a release or tag has been published.
 
 ### Added
 
+- Include Herdr desktop alongside terminal-based Herdr on Windows and Mac.
+  Windows bootstrap and tool updates use the official installer; Mac uses the
+  Homebrew cask (Apple Silicon). Existing workspaces and mods are not migrated.
 - Add `wesports-pr-review` for guided PR review in Claude and Codex: select projects,
   review oldest first, choose comments or fixes plus merge, and see fresh progress
   after every PR. Each PR uses an isolated worktree and independent review, shared
