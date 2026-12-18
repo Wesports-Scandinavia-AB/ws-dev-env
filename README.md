@@ -5,6 +5,10 @@
 
 ### Added
 
+- Add a preview-first integration entry point for parent bootstraps on Windows
+  and Mac. Reuse installed tools, require existing GitHub authentication, clone
+  through SSH, preserve saved personal layers/configuration and stop on failures.
+  Install missing wsg in an isolated environment compatible with Homebrew Python.
 - Include Herdr desktop alongside terminal-based Herdr on Windows and Mac.
   Windows bootstrap and tool updates use the official installer; Mac uses the
   Homebrew cask (Apple Silicon). Existing workspaces and mods are not migrated.
@@ -108,6 +112,19 @@ This installs the terminal tool, not the desktop app. See
 [OpenAI's installation guidance](https://learn.chatgpt.com/docs/enterprise/windows-deployment).
 
 ## Contents
+
+For a parent setup such as a personal workstation repository, use
+`python scripts/integrate.py plan` and then `python scripts/integrate.py apply`
+(`python3` on Mac). This path requires Git, GitHub CLI, Python 3.12 and existing
+GitHub/SSH authentication. It never logs in or changes credential helpers,
+generates keys, or loads a remembered personal layer. The saved repository root
+is retained unless `--root` is supplied; saved configuration is not rewritten.
+Shared package declarations, repositories, instructions and skills are applied
+before the parent setup applies personal configuration. Existing commands/apps
+are reused, failures stop the chain, and real-machine validation remains required.
+Missing wsg is installed in a dedicated venv; its executable directory is added
+to the user PATH. Existing active wsg modules are retained. The standalone
+bootstrap and updater keep their existing behavior.
 
 ```
 bootstrap.ps1   Windows: new computer, or bring an existing one up to date; safe to re-run
