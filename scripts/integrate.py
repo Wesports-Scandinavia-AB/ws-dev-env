@@ -17,7 +17,7 @@ APPS = {'vscode': 'Visual Studio Code.app', 'claude-desktop': 'Claude.app',
 
 
 def checked(command, allowed=()):
-    result = subprocess.run(command, text=True, capture_output=True)
+    result = subprocess.run(command, encoding='utf-8', errors='replace', capture_output=True)
     if result.returncode and (result.returncode & 0xFFFFFFFF) not in allowed:
         raise RuntimeError(f'{Path(str(command[0])).name} failed ({result.returncode}); shared setup stopped')
     return result
@@ -64,6 +64,11 @@ class Native:
 
     def refresh(self):
         refresh_path()
+        if self.system == 'Windows' and shutil.which('npm.cmd'):
+            prefix = Path(self.run(['npm.cmd', 'prefix', '--global']).stdout.strip())
+            if prefix.is_dir():
+                persist_path(self.home, self.system, prefix)
+                refresh_path()
 
 
 def install_packages(items, system, native):
@@ -100,20 +105,7 @@ def protect_path(path, home):
             raise ValueError('Refusing linked managed path')
 
 
-def wsg_python(home, system):
-    if checked([sys.executable, '-m', 'wsg', '--version'], (1,)).returncode == 0:
-        return sys.executable
-    root = home / '.local/share/ws-dev-env/wsg-venv'
-    protect_path(root, home)
-    if root.exists() and not (root / 'pyvenv.cfg').is_file():
-        raise ValueError('Existing wsg environment path is not a virtual environment')
-    if not root.exists():
-        checked([sys.executable, '-m', 'venv', str(root)])
-    scripts = root / ('Scripts' if system == 'Windows' else 'bin')
-    python = scripts / ('python.exe' if system == 'Windows' else 'python')
-    if checked([str(python), '-m', 'wsg', '--version'], (1,)).returncode:
-        checked([str(python), '-m', 'pip', 'install', 'git+ssh://git@github.com/Wesports-Scandinavia-AB/wsg-cli.git'])
-        checked([str(python), '-m', 'wsg', '--version'])
+def persist_path(home, system, scripts):
     if system == 'Windows':
         import winreg
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, 'Environment', 0, winreg.KEY_READ | winreg.KEY_SET_VALUE) as key:
@@ -135,6 +127,23 @@ def wsg_python(home, system):
                     with backup.open('x', encoding='utf-8') as stream:
                         stream.write(content)
             profile.write_text(content + ('\n' if content and not content.endswith('\n') else '') + line + '\n', encoding='utf-8')
+
+
+def wsg_python(home, system):
+    if checked([sys.executable, '-m', 'wsg', '--version'], (1,)).returncode == 0:
+        return sys.executable
+    root = home / '.local/share/ws-dev-env/wsg-venv'
+    protect_path(root, home)
+    if root.exists() and not (root / 'pyvenv.cfg').is_file():
+        raise ValueError('Existing wsg environment path is not a virtual environment')
+    if not root.exists():
+        checked([sys.executable, '-m', 'venv', str(root)])
+    scripts = root / ('Scripts' if system == 'Windows' else 'bin')
+    python = scripts / ('python.exe' if system == 'Windows' else 'python')
+    if checked([str(python), '-m', 'wsg', '--version'], (1,)).returncode:
+        checked([str(python), '-m', 'pip', 'install', 'git+ssh://git@github.com/Wesports-Scandinavia-AB/wsg-cli.git'])
+        checked([str(python), '-m', 'wsg', '--version'])
+    persist_path(home, system, scripts)
     os.environ['PATH'] = str(scripts) + os.pathsep + os.environ.get('PATH', '')
     return str(python)
 

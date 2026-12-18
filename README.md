@@ -8,7 +8,8 @@
 - Add a preview-first integration entry point for parent bootstraps on Windows
   and Mac. Reuse installed tools, require existing GitHub authentication, clone
   through SSH, preserve saved personal layers/configuration and stop on failures.
-  Install missing wsg in an isolated environment compatible with Homebrew Python.
+  Install missing wsg in an isolated environment compatible with Homebrew Python
+  and expose global npm commands on Windows after installation.
 - Include Herdr desktop alongside terminal-based Herdr on Windows and Mac.
   Windows bootstrap and tool updates use the official installer; Mac uses the
   Homebrew cask (Apple Silicon). Existing workspaces and mods are not migrated.
